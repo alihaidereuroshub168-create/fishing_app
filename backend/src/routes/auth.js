@@ -9,6 +9,7 @@ import { pool } from '../db.js';
 import { t } from '../i18n.js';
 import { requireAuth } from '../middleware/auth.js';
 import { defaultFavorites } from '../seed.js';
+import { transporter } from '../email.js';
 
 export const authRouter = Router();
 
@@ -152,7 +153,7 @@ authRouter.get('/me', requireAuth, async (req, res) => {
 
 // POST /api/auth/forgot-password  { email }
 // Creates a 6-digit code valid for 15 minutes.
-// No email sender yet (dev mode): the code is returned in the response.
+// Sends email via SMTP.
 authRouter.post('/forgot-password', async (req, res) => {
   const cleanEmail = String(req.body?.email || '').trim().toLowerCase();
   if (!cleanEmail || !EMAIL_RE.test(cleanEmail)) {
@@ -187,13 +188,21 @@ authRouter.post('/forgot-password', async (req, res) => {
     [cleanEmail, code, expiresAt],
   );
 
+  // Send email via SMTP
+  await transporter.sendMail({
+    from: `"Kasani Fish" <${process.env.SMTP_USER}>`,
+    to: cleanEmail,
+    subject: t(req, 'Password recovery code', 'Code de récupération de mot de passe'),
+    text: `Your 6-digit recovery code is: ${code}. It expires in 15 minutes.`,
+    html: `<p>Your 6-digit recovery code is: <strong>${code}</strong>. It expires in 15 minutes.</p>`,
+  });
+
   return res.json({
     message: t(
       req,
       'If the email exists, you will receive a recovery code',
       'Si l’e-mail existe, tu recevras un code de récupération',
     ),
-    code,
   });
 });
 

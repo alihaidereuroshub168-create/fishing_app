@@ -2,8 +2,8 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
-/// Base URL of the backend.
-/// Override with: flutter run --dart-define=API_BASE_URL=http://192.168.1.10:3000
+// Base URL of the backend.
+// Override with: flutter run --dart-define=API_BASE_URL=http://192.168.1.10:3000
 const String apiBaseUrl = String.fromEnvironment(
   'API_BASE_URL',
   defaultValue: 'http://localhost:3000',
@@ -85,7 +85,7 @@ class ApiClient {
     try {
       return await request().timeout(_timeout);
     } catch (_) {
-      throw const ApiException('No se pudo conectar con el servidor');
+      throw ApiException(language == 'fr' ? 'Pas de connexion avec le serveur' : 'No connection with server');
     }
   }
 
@@ -95,7 +95,7 @@ class ApiClient {
     if (res.statusCode >= 200 && res.statusCode < 300) return data;
     final String message = data is Map && data['error'] != null
         ? data['error'].toString()
-        : 'Error del servidor';
+        : (language == 'fr' ? 'Erreur du serveur' : 'Server error');
     throw ApiException(message, statusCode: res.statusCode);
   }
 }
